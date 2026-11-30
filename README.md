@@ -15,6 +15,7 @@ Stabilometer is an Expo / React Native app for recording and comparing phone-mot
 - Local options, series history, multi-select deletion, and clear-all controls.
 - **More** → **Live angles** shows the current lean angles, a bubble level, and the raw yaw/pitch/roll values, for checking the sensor and the axis directions.
 - **More** → **About** shows the application version and GPL license notice.
+- **More** → **Language** selects English (US), French, or the system language; unsupported system languages fall back to English.
 
 ## Requirements
 

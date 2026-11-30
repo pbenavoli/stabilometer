@@ -19,16 +19,19 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppStateProvider } from '@/context/AppStateProvider';
+import { LanguageProvider } from '@/context/LanguageProvider';
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="auto" />
-      <AppStateProvider>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" />
-        </Stack>
-      </AppStateProvider>
+      <LanguageProvider>
+        <AppStateProvider>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(tabs)" />
+          </Stack>
+        </AppStateProvider>
+      </LanguageProvider>
     </SafeAreaProvider>
   );
 }

@@ -19,21 +19,25 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { commonStyles } from '@/components/commonStyles';
 import { useAppState } from '@/context/AppStateProvider';
-import { MAX_PARTICIPANT_NAME_LENGTH } from '@/hooks/useParticipants';
+import { useLanguage } from '@/context/LanguageProvider';
+import { MAX_PARTICIPANT_NAME_LENGTH, ParticipantNameError } from '@/hooks/useParticipants';
+import type { TranslationKey } from '@/lib/translations';
 
 export default function UsersScreen() {
   const { participants, currentParticipant, createParticipant, selectParticipant, isSeriesInProgress } = useAppState();
+  const { t } = useLanguage();
   const [name, setName] = useState('');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<TranslationKey | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
 
   const addParticipant = async () => {
     try {
       await createParticipant(name);
       setName('');
-      setMessage('');
+      setMessage(null);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Could not create participant.');
+      if (!(error instanceof ParticipantNameError)) console.warn('[participants] Could not create participant:', error);
+      setMessage(error instanceof ParticipantNameError ? 'uniqueParticipant' : 'createParticipantError');
     }
   };
 
@@ -41,14 +45,14 @@ export default function UsersScreen() {
     setPendingId(null);
     void selectParticipant(id).catch((error: unknown) => {
       console.warn('[participants] Could not select participant:', error);
-      setMessage('Could not save participant selection.');
+      setMessage('selectParticipantError');
     });
   };
 
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Text style={commonStyles.title}>Participants</Text>
-      <Text style={styles.hint}>Select a participant before measuring. Consider using a code instead of a name.</Text>
+      <Text style={commonStyles.title}>{t('participants')}</Text>
+      <Text style={styles.hint}>{t('participantHint')}</Text>
       {participants.map((participant) => (
         <Pressable
           key={participant.id}
@@ -64,34 +68,34 @@ export default function UsersScreen() {
             else switchParticipant(participant.id);
           }}>
           <Text style={styles.participantName}>
-            {participant.name}{participant.id === currentParticipant.id ? ' (current)' : ''}
+            {participant.name}{participant.id === currentParticipant.id ? t('current') : ''}
           </Text>
         </Pressable>
       ))}
       {pendingId && (
         <View style={styles.confirmation}>
-          <Text style={styles.hint}>Switching participants discards the unfinished series.</Text>
+          <Text style={styles.hint}>{t('switchWarning')}</Text>
           <Pressable accessibilityRole="button" style={styles.confirmButton} onPress={() => switchParticipant(pendingId)}>
-            <Text style={commonStyles.buttonText}>Discard and switch</Text>
+            <Text style={commonStyles.buttonText}>{t('discardSwitch')}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" style={styles.cancelButton} onPress={() => setPendingId(null)}>
-            <Text style={styles.cancelText}>Cancel</Text>
+            <Text style={styles.cancelText}>{t('cancel')}</Text>
           </Pressable>
         </View>
       )}
-      <Text style={styles.label}>New participant</Text>
+      <Text style={styles.label}>{t('newParticipant')}</Text>
       <TextInput
-        accessibilityLabel="Participant name or code"
+        accessibilityLabel={t('participantName')}
         maxLength={MAX_PARTICIPANT_NAME_LENGTH}
-        placeholder="Name or participant code"
+        placeholder={t('participantPlaceholder')}
         returnKeyType="done"
         style={styles.input}
         value={name}
         onChangeText={setName}
       />
-      {message ? <Text accessibilityRole="alert" style={styles.error}>{message}</Text> : null}
+      {message ? <Text accessibilityRole="alert" style={styles.error}>{t(message)}</Text> : null}
       <Pressable accessibilityRole="button" style={commonStyles.button} onPress={() => void addParticipant()}>
-        <Text style={commonStyles.buttonText}>Add participant</Text>
+        <Text style={commonStyles.buttonText}>{t('addParticipant')}</Text>
       </Pressable>
     </ScrollView>
   );

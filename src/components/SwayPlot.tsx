@@ -16,11 +16,13 @@ along with this program. If not, see <https://gnu.org>.
 */
 
 import { StyleSheet, View } from 'react-native';
+import { useLanguage } from '@/context/LanguageProvider';
 import type { StabilityMetrics } from '@/lib/stability';
 
 const MAX_PLOT_POINTS = 120;
 
 export function SwayPlot({ points }: Pick<StabilityMetrics, 'points'>) {
+  const { t } = useLanguage();
   if (points.length === 0) return null;
 
   const step = Math.max(1, Math.ceil(points.length / MAX_PLOT_POINTS));
@@ -36,7 +38,7 @@ export function SwayPlot({ points }: Pick<StabilityMetrics, 'points'>) {
   const padding = 8;
 
   return (
-    <View accessibilityLabel="Sway path chart" style={styles.plot}>
+    <View accessibilityLabel={t('swayPathChart')} style={styles.plot}>
       <View style={styles.plotVerticalAxis} />
       <View style={styles.plotHorizontalAxis} />
       {plotPoints.map((point, index) => {

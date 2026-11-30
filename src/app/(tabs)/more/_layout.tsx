@@ -16,13 +16,16 @@ along with this program. If not, see <https://gnu.org>.
 */
 
 import { Stack } from 'expo-router';
+import { useLanguage } from '@/context/LanguageProvider';
 
 export default function MoreLayout() {
+  const { t } = useLanguage();
   return (
     <Stack screenOptions={{ headerTitleAlign: 'center', headerTransparent: false }}>
-      <Stack.Screen name="index" options={{ title: 'More' }} />
-      <Stack.Screen name="live" options={{ title: 'Live angles' }} />
-      <Stack.Screen name="about" options={{ title: 'About' }} />
+      <Stack.Screen name="index" options={{ title: t('more') }} />
+      <Stack.Screen name="live" options={{ title: t('liveAngles') }} />
+      <Stack.Screen name="about" options={{ title: t('about') }} />
+      <Stack.Screen name="language" options={{ title: t('language') }} />
     </Stack>
   );
 }

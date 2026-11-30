@@ -51,7 +51,13 @@
       ],
       "expo-audio",
       "expo-sqlite",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-localization",
+        {
+          "supportsRTL": false
+        }
+      ]
     ],
     "extra": {
       "router": {},

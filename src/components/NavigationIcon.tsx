@@ -19,7 +19,7 @@ import type { ReactNode } from 'react';
 import type { ColorValue } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
-type IconName = 'users' | 'measure' | 'series' | 'chart' | 'more' | 'live' | 'about';
+type IconName = 'users' | 'measure' | 'series' | 'chart' | 'more' | 'live' | 'about' | 'language';
 
 const icons = {
   users: (
@@ -63,6 +63,12 @@ const icons = {
     <>
       <Circle cx="12" cy="12" r="9" />
       <Path d="M12 10.5v6M12 7.5h.01" />
+    </>
+  ),
+  language: (
+    <>
+      <Circle cx="12" cy="12" r="9" />
+      <Path d="M3 12h18M12 3c-3 3-3 15 0 18M12 3c3 3 3 15 0 18M5 7h14M5 17h14" />
     </>
   ),
 } satisfies Record<IconName, ReactNode>;

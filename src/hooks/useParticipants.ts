@@ -35,6 +35,12 @@ export interface ParticipantsData {
   currentId: string;
 }
 
+export class ParticipantNameError extends Error {
+  constructor() {
+    super('Enter a unique participant name.');
+  }
+}
+
 export function initialParticipants(legacyOptions: string | null): ParticipantsData {
   const { defaultLabel, pivotHeightCm } = parseOptions(legacyOptions);
   return { participants: [{ id: 'default', name: 'Default', defaultLabel, pivotHeightCm }], currentId: 'default' };
@@ -59,7 +65,7 @@ export function parseParticipants(value: string): ParticipantsData {
 
 export function useParticipants() {
   const [data, setData] = useState<ParticipantsData | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<'load' | 'save' | null>(null);
   const dataRef = useRef<ParticipantsData | null>(null);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
 
@@ -78,7 +84,7 @@ export function useParticipants() {
     }
     void load().catch((reason: unknown) => {
       console.warn('[participants] Could not load:', reason);
-      if (mounted) setError('Could not load participants. Restart the app and try again.');
+      if (mounted) setError('load');
     });
     return () => { mounted = false; };
   }, []);
@@ -89,7 +95,7 @@ export function useParticipants() {
     const operation = queueRef.current.then(() => Storage.setItem(STORAGE_KEY, JSON.stringify(next)));
     queueRef.current = operation.catch((reason: unknown) => {
       console.warn('[participants] Could not save:', reason);
-      setError('Could not save participant changes. Check storage and restart the app.');
+      setError('save');
     });
     return operation;
   }
@@ -100,7 +106,7 @@ export function useParticipants() {
     if (!current) throw new Error('Participants are still loading');
     if (!trimmed || trimmed.length > MAX_PARTICIPANT_NAME_LENGTH ||
         current.participants.some((participant) => participant.name.toLowerCase() === trimmed.toLowerCase())) {
-      throw new Error('Enter a unique participant name.');
+      throw new ParticipantNameError();
     }
     const participant: Participant = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,

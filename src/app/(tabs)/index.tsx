@@ -23,6 +23,7 @@ import { OptionStepper } from '@/components/OptionStepper';
 import { ReadoutRow } from '@/components/ReadoutRow';
 import { SwayPlot } from '@/components/SwayPlot';
 import { useAppState } from '@/context/AppStateProvider';
+import { useLanguage } from '@/context/LanguageProvider';
 import { useDeviceMotion } from '@/hooks/useDeviceMotion';
 import {
   DURATION_STEP_S,
@@ -37,17 +38,20 @@ import type { MeasurementCondition } from '@/hooks/useSeriesHistory';
 import { useSessionSounds } from '@/hooks/useSessionSounds';
 import { strongBuzz } from '@/lib/haptics';
 import { parsePivotHeight } from '@/lib/pivotHeight';
+import { conditionKey } from '@/lib/translations';
 import { aggregateTrials, computeStabilityMetrics, type StabilityMetrics } from '@/lib/stability';
 
 export default function MeasureScreen() {
   const { status, subscribe } = useDeviceMotion();
   const { options, updateOptions, saveSeries, setIsMeasuring, currentParticipant, setIsSeriesInProgress } = useAppState();
+  const { t, number } = useLanguage();
   const { playStart, playEnd } = useSessionSounds();
   const [trials, setTrials] = useState<StabilityMetrics[]>([]);
   const [condition, setCondition] = useState<MeasurementCondition>('Without orthosis');
   const [showOptions, setShowOptions] = useState(false);
   const [heightInput, setHeightInput] = useState<string | null>(null);
-  const heightValue = parsePivotHeight(heightInput ?? String(options.pivotHeightCm));
+  const savedHeight = number(options.pivotHeightCm);
+  const heightValue = parsePivotHeight(heightInput ?? savedHeight);
 
   const session = useMotionSession(subscribe, {
     durationMs: options.durationS * 1000,
@@ -119,9 +123,9 @@ export default function MeasureScreen() {
   if (showOptions) {
     return (
       <ScrollView alwaysBounceVertical={false} contentContainerStyle={styles.container}>
-        <Text style={commonStyles.title}>Options</Text>
+        <Text style={commonStyles.title}>{t('options')}</Text>
         <OptionStepper
-          label="Trials per series"
+          label={t('trialsPerSeries')}
           valueText={`${options.trialsPerSeries}`}
           canDecrease={options.trialsPerSeries > MIN_TRIALS}
           canIncrease={options.trialsPerSeries < MAX_TRIALS}
@@ -129,7 +133,7 @@ export default function MeasureScreen() {
           onIncrease={() => updateOptions({ ...options, trialsPerSeries: options.trialsPerSeries + 1 })}
         />
         <OptionStepper
-          label="Trial duration"
+          label={t('trialDuration')}
           valueText={`${options.durationS} s`}
           canDecrease={options.durationS > MIN_DURATION_S}
           canIncrease={options.durationS < MAX_DURATION_S}
@@ -137,7 +141,7 @@ export default function MeasureScreen() {
           onIncrease={() => updateOptions({ ...options, durationS: options.durationS + DURATION_STEP_S })}
         />
         <Pressable style={commonStyles.button} onPress={() => setShowOptions(false)}>
-          <Text style={commonStyles.buttonText}>Done</Text>
+          <Text style={commonStyles.buttonText}>{t('done')}</Text>
         </Pressable>
       </ScrollView>
     );
@@ -149,15 +153,15 @@ export default function MeasureScreen() {
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled">
       <Text style={commonStyles.title}>Stabilometer</Text>
-      <Text style={commonStyles.subtitle}>Participant: {currentParticipant.name}</Text>
-      <Text style={commonStyles.subtitle}>Sensor status: {status}</Text>
+      <Text style={commonStyles.subtitle}>{t('participant', { name: currentParticipant.name })}</Text>
+      <Text style={commonStyles.subtitle}>{t('sensorStatus', { status: t(status) })}</Text>
 
       {status === 'unavailable' && (
-        <Text style={styles.warning}>Motion sensors are not available on this device.</Text>
+        <Text style={styles.warning}>{t('sensorsUnavailable')}</Text>
       )}
       {status === 'denied' && (
         <Text style={styles.warning}>
-          Motion permission was denied. Enable it in Settings to continue.
+          {t('permissionDenied')}
         </Text>
       )}
 
@@ -165,7 +169,7 @@ export default function MeasureScreen() {
         <>
           {trials.length === 0 ? (
             <View style={styles.conditionPicker}>
-              <Text style={styles.conditionLabel}>Measurement condition</Text>
+              <Text style={styles.conditionLabel}>{t('measurementCondition')}</Text>
               <View style={styles.segmentedControl}>
                 {(['Without orthosis', 'With orthosis'] as const).map((option) => (
                   <Pressable
@@ -175,29 +179,29 @@ export default function MeasureScreen() {
                     style={[styles.segment, condition === option && styles.segmentSelected]}
                     onPress={() => setCondition(option)}>
                     <Text style={[styles.segmentText, condition === option && styles.segmentTextSelected]}>
-                      {option}
+                      {t(conditionKey(option))}
                     </Text>
                   </Pressable>
                 ))}
               </View>
-              <Text style={styles.conditionLabel}>Default series label</Text>
+              <Text style={styles.conditionLabel}>{t('defaultSeriesLabel')}</Text>
               <TextInput
-                accessibilityLabel="Default series label"
+                accessibilityLabel={t('defaultSeriesLabel')}
                 maxLength={MAX_DEFAULT_LABEL_LENGTH}
-                placeholder="Optional, applied to the new series"
+                placeholder={t('optionalLabel')}
                 returnKeyType="done"
                 style={styles.labelInput}
                 value={options.defaultLabel}
                 onChangeText={(defaultLabel) => updateOptions({ ...options, defaultLabel })}
               />
-              <Text style={styles.conditionLabel}>Ankle-to-phone height (cm)</Text>
-              <Text style={styles.heightHint}>Measure from your ankle to the phone at navel height. Default: 100 cm.</Text>
+              <Text style={styles.conditionLabel}>{t('heightCm')}</Text>
+              <Text style={styles.heightHint}>{t('heightHint')}</Text>
               <TextInput
-                accessibilityLabel="Ankle-to-phone height in centimeters"
+                accessibilityLabel={t('heightAccessibility')}
                 keyboardType="decimal-pad"
                 maxLength={8}
                 style={styles.labelInput}
-                value={heightInput ?? String(options.pivotHeightCm)}
+                value={heightInput ?? savedHeight}
                 onChangeText={setHeightInput}
                 onBlur={() => {
                   if (heightValue !== null && heightValue !== options.pivotHeightCm) {
@@ -206,11 +210,11 @@ export default function MeasureScreen() {
                   if (heightValue !== null) setHeightInput(null);
                 }}
               />
-              {heightValue === null && <Text style={styles.warning}>Enter a positive height in centimeters.</Text>}
+              {heightValue === null && <Text style={styles.warning}>{t('heightInvalid')}</Text>}
             </View>
           ) : (
             <Text style={styles.conditionStatus}>
-              {options.defaultLabel.trim() ? `${condition} · ${options.defaultLabel.trim()}` : condition}
+              {options.defaultLabel.trim() ? `${t(conditionKey(condition))} · ${options.defaultLabel.trim()}` : t(conditionKey(condition))}
             </Text>
           )}
           <Pressable
@@ -222,14 +226,14 @@ export default function MeasureScreen() {
             onPress={handleStart}>
             <Text style={styles.bigButtonText}>
               {trials.length === 0
-                ? 'Tap anywhere below\nto start new series'
-                : `Tap anywhere below\nto start trial ${trials.length + 1} of ${options.trialsPerSeries}`}
+                ? t('startSeries')
+                : t('startTrial', { trial: trials.length + 1, total: options.trialsPerSeries })}
             </Text>
           </Pressable>
           {trials.length === 0 && (
             <Pressable accessibilityRole="button" style={styles.optionsButton} onPress={() => setShowOptions(true)}>
               <Text style={styles.optionsButtonText}>
-                Options: {options.trialsPerSeries} × {options.durationS} s
+                {t('optionsSummary', { count: options.trialsPerSeries, duration: options.durationS })}
               </Text>
             </Pressable>
           )}
@@ -239,16 +243,16 @@ export default function MeasureScreen() {
       {session.state === 'countdown' && (
         <View style={styles.readout}>
           <Text style={styles.countdown}>{Math.ceil(session.remainingMs / 1000)}</Text>
-          <Text style={commonStyles.subtitle}>Get ready — place the phone against your belly button.</Text>
+          <Text style={commonStyles.subtitle}>{t('getReady')}</Text>
         </View>
       )}
 
       {session.state === 'recording' && (
         <View style={styles.readout}>
           <Text style={styles.countdown}>{Math.ceil(session.remainingMs / 1000)}s</Text>
-          <Text style={commonStyles.subtitle}>Hold the phone steady against your belly button.</Text>
+          <Text style={commonStyles.subtitle}>{t('holdPhone')}</Text>
           <Pressable style={[styles.bigButton, styles.stopButton]} onPress={handleStop}>
-            <Text style={styles.bigButtonText}>Tap anywhere below{'\n'}to stop</Text>
+            <Text style={styles.bigButtonText}>{t('stop')}</Text>
           </Pressable>
         </View>
       )}
@@ -256,56 +260,56 @@ export default function MeasureScreen() {
       {session.state === 'done' && !seriesComplete && (
         <View style={styles.readout}>
           <Text style={commonStyles.subtitle}>
-            Trial {trials.length} of {options.trialsPerSeries} complete
+            {t('trialComplete', { trial: trials.length, total: options.trialsPerSeries })}
           </Text>
           {metrics && (
             <>
-              <ReadoutRow label="Sway area (95%)" value={`${metrics.swayAreaCm2.toFixed(1)} cm²`} />
+              <ReadoutRow label={t('swayArea')} value={`${number(metrics.swayAreaCm2, 1)} cm²`} />
               <ReadoutRow
-                label="Estimated cumulative path length"
-                value={`${(metrics.pathLengthCm * 10).toFixed(0)} mm`}
+                label={t('estimatedPath')}
+                value={`${number(metrics.pathLengthCm * 10, 0)} mm`}
               />
-              <ReadoutRow label="Mean sway speed" value={`${metrics.meanVelocityCmPerS.toFixed(2)} cm/s`} />
-              <ReadoutRow label="Stability index" value={metrics.stabilityIndex.toFixed(1)} />
+              <ReadoutRow label={t('meanSpeed')} value={`${number(metrics.meanVelocityCmPerS, 2)} cm/s`} />
+              <ReadoutRow label={t('stabilityIndex')} value={number(metrics.stabilityIndex, 1)} />
               <SwayPlot points={metrics.points} />
             </>
           )}
           <Pressable style={commonStyles.button} onPress={session.reset}>
-            <Text style={commonStyles.buttonText}>Continue to trial {trials.length + 1}</Text>
+            <Text style={commonStyles.buttonText}>{t('continueTrial', { trial: trials.length + 1 })}</Text>
           </Pressable>
           <Pressable style={styles.textButton} onPress={startNewSeries}>
-            <Text style={styles.textButtonLabel}>Restart series</Text>
+            <Text style={styles.textButtonLabel}>{t('restartSeries')}</Text>
           </Pressable>
         </View>
       )}
 
       {session.state === 'done' && seriesComplete && aggregate && (
         <View style={styles.readout}>
-          <Text style={commonStyles.subtitle}>All {options.trialsPerSeries} trials complete</Text>
-          <ReadoutRow label="Mean sway area" value={`${aggregate.meanSwayAreaCm2.toFixed(1)} cm²`} />
-          <ReadoutRow label="Area SD across trials" value={`${aggregate.sdSwayAreaCm2.toFixed(1)} cm²`} />
-          <ReadoutRow label="Area consistency (CV)" value={`${aggregate.cvPercent.toFixed(0)}%`} />
-          <ReadoutRow label="Stability index" value={aggregate.meanStabilityIndex.toFixed(1)} />
+          <Text style={commonStyles.subtitle}>{t('allTrialsComplete', { count: options.trialsPerSeries })}</Text>
+          <ReadoutRow label={t('meanSwayArea')} value={`${number(aggregate.meanSwayAreaCm2, 1)} cm²`} />
+          <ReadoutRow label={t('areaSD')} value={`${number(aggregate.sdSwayAreaCm2, 1)} cm²`} />
+          <ReadoutRow label={t('areaCV')} value={`${number(aggregate.cvPercent, 0)}%`} />
+          <ReadoutRow label={t('stabilityIndex')} value={number(aggregate.meanStabilityIndex, 1)} />
           <ReadoutRow
-            label="Mean estimated path length"
-            value={`${aggregate.meanPathLengthMm.toFixed(0)} mm`}
+            label={t('meanPath')}
+            value={`${number(aggregate.meanPathLengthMm, 0)} mm`}
           />
-          <ReadoutRow label="Path SD across trials" value={`${aggregate.sdPathLengthMm.toFixed(1)} mm`} />
+          <ReadoutRow label={t('pathSD')} value={`${number(aggregate.sdPathLengthMm, 1)} mm`} />
           <ReadoutRow
-            label="Path consistency (CV)"
-            value={`${aggregate.cvPathLengthPercent.toFixed(0)}%`}
+            label={t('pathCV')}
+            value={`${number(aggregate.cvPathLengthPercent, 0)}%`}
           />
           {trials.map((trial, index) => (
             <View key={index}>
-              <ReadoutRow label={`Trial ${index + 1} area`} value={`${trial.swayAreaCm2.toFixed(1)} cm²`} />
+              <ReadoutRow label={t('trialArea', { trial: index + 1 })} value={`${number(trial.swayAreaCm2, 1)} cm²`} />
               <ReadoutRow
-                label={`Trial ${index + 1} path`}
-                value={`${(trial.pathLengthCm * 10).toFixed(0)} mm`}
+                label={t('trialPath', { trial: index + 1 })}
+                value={`${number(trial.pathLengthCm * 10, 0)} mm`}
               />
             </View>
           ))}
           <Pressable style={commonStyles.button} onPress={startNewSeries}>
-            <Text style={commonStyles.buttonText}>Start new series</Text>
+            <Text style={commonStyles.buttonText}>{t('startNewSeries')}</Text>
           </Pressable>
         </View>
       )}

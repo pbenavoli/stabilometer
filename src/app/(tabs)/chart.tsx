@@ -20,8 +20,10 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { commonStyles } from '@/components/commonStyles';
 import { type ChartLayer, getChartScale, OverlayChart } from '@/components/OverlayChart';
 import { useAppState } from '@/context/AppStateProvider';
+import { useLanguage } from '@/context/LanguageProvider';
 import { seriesPivotHeightCm, type MeasurementCondition, type SavedSeries } from '@/hooks/useSeriesHistory';
 import { SWAY_MODEL_VERSION } from '@/lib/stability';
+import { conditionKey } from '@/lib/translations';
 
 const CONDITIONS = ['Without orthosis', 'With orthosis'] as const;
 const CONDITION_COLORS: Record<MeasurementCondition, string> = {
@@ -35,15 +37,18 @@ const isChartable = (series: SavedSeries) =>
   typeof series.durationS === 'number' &&
   series.swayModel === SWAY_MODEL_VERSION;
 
-const seriesName = (series: SavedSeries) => series.label?.trim() || new Date(series.recordedAt).toLocaleString();
-
-const seriesSummary = (series: SavedSeries) =>
-  `${series.aggregate.count} trials · ${series.durationS} s · height ${seriesPivotHeightCm(series)} cm · mean area ${series.aggregate.meanSwayAreaCm2.toFixed(1)} cm²`;
-
 export default function ChartScreen() {
   const { history, chartSelection, setChartSeries, clearChart, currentParticipant } = useAppState();
+  const { t, language, number } = useLanguage();
   const { width } = useWindowDimensions();
   const [showPicker, setShowPicker] = useState(false);
+  const seriesName = (series: SavedSeries) => series.label?.trim() || new Date(series.recordedAt).toLocaleString(language);
+  const seriesSummary = (series: SavedSeries) => t('seriesSummary', {
+    count: series.aggregate.count,
+    duration: series.durationS ?? '',
+    height: number(seriesPivotHeightCm(series)),
+    area: number(series.aggregate.meanSwayAreaCm2, 1),
+  });
 
   const selectedWithout = history.find((series) => series.id === chartSelection['Without orthosis']) ?? null;
   const selectedWith = history.find((series) => series.id === chartSelection['With orthosis']) ?? null;
@@ -61,17 +66,22 @@ export default function ChartScreen() {
 
   const chartSize = Math.min(width - 48, MAX_CHART_SIZE);
   const scale = getChartScale(layers);
-  const chartLabel = `Sway paths chart. ${CONDITIONS.filter((condition) => selected[condition])
-    .map((condition) => `${condition}: mean sway area ${selected[condition]?.aggregate.meanSwayAreaCm2.toFixed(1)} square centimetres`)
-    .join('. ')}`;
+  const chartLabel = t('chartDescription', {
+    details: CONDITIONS.filter((condition) => selected[condition])
+      .map((condition) => t('chartDetail', {
+        condition: t(conditionKey(condition)),
+        area: number(selected[condition]!.aggregate.meanSwayAreaCm2, 1),
+      }))
+      .join('. '),
+  });
 
   if (showPicker) {
     return (
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
-        <Text style={commonStyles.title}>Configure stability chart</Text>
-        <Text style={commonStyles.subtitle}>Participant: {currentParticipant.name}</Text>
+        <Text style={commonStyles.title}>{t('configureChart')}</Text>
+        <Text style={commonStyles.subtitle}>{t('participant', { name: currentParticipant.name })}</Text>
         <Text style={styles.hint}>
-          Pick one series per condition. Once one is picked, the other must have the same trial duration.
+          {t('chartPickerHint')}
         </Text>
         {CONDITIONS.map((condition) => {
           const other = CONDITIONS.find((item) => item !== condition)!;
@@ -84,7 +94,7 @@ export default function ChartScreen() {
             <View key={condition} style={styles.section}>
               <View style={styles.sectionHeader}>
                 <View style={[styles.swatch, { backgroundColor: CONDITION_COLORS[condition] }]} />
-                <Text style={styles.sectionTitle}>{condition}</Text>
+                <Text style={styles.sectionTitle}>{t(conditionKey(condition))}</Text>
               </View>
               {chartable.map((series) => {
                 const isSelected = chartSelection[condition] === series.id;
@@ -106,20 +116,20 @@ export default function ChartScreen() {
                       {seriesName(series)}
                     </Text>
                     <Text style={styles.optionDetail}>{seriesSummary(series)}</Text>
-                    {isLocked && <Text style={styles.optionDetail}>Needs {lockedDurationS} s to match the other series</Text>}
+                    {isLocked && <Text style={styles.optionDetail}>{t('durationMismatch', { duration: lockedDurationS })}</Text>}
                   </Pressable>
                 );
               })}
               {unavailableCount > 0 && (
                 <Text style={styles.hint}>
-                  {unavailableCount} older series recorded with the earlier sway model cannot be charted.
+                  {t('unchartable', { count: unavailableCount })}
                 </Text>
               )}
             </View>
           );
         })}
         <Pressable style={commonStyles.button} onPress={() => setShowPicker(false)}>
-          <Text style={commonStyles.buttonText}>Done</Text>
+          <Text style={commonStyles.buttonText}>{t('done')}</Text>
         </Pressable>
       </ScrollView>
     );
@@ -127,31 +137,30 @@ export default function ChartScreen() {
 
   return (
     <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
-      <Text style={commonStyles.title}>Stability chart</Text>
-      <Text style={commonStyles.subtitle}>Participant: {currentParticipant.name}</Text>
+      <Text style={commonStyles.title}>{t('stabilityChart')}</Text>
+      <Text style={commonStyles.subtitle}>{t('participant', { name: currentParticipant.name })}</Text>
       {layers.length === 0 ? (
-        <Text style={commonStyles.subtitle}>No series selected. Use Configure chart to pick series to compare.</Text>
+        <Text style={commonStyles.subtitle}>{t('noChart')}</Text>
       ) : (
         <>
           <View
-            accessibilityLabel={`Chart axes: front at the top, back at the bottom, left on the left, right on the right. Grid unit is ${scale.gridStepCm} centimetres.`}
+            accessibilityLabel={t('chartAxes', { step: number(scale.gridStepCm) })}
             style={[styles.chartFrame, { width: chartSize, height: chartSize }]}>
-            <Text style={[styles.axisPositionLabel, styles.axisFront]}>Front</Text>
-            <Text style={[styles.axisPositionLabel, styles.axisBack]}>Back</Text>
-            <Text style={[styles.axisPositionLabel, styles.axisLeft]}>Left</Text>
-            <Text style={[styles.axisPositionLabel, styles.axisRight]}>Right</Text>
-            <Text style={[styles.axisPositionLabel, styles.unitLabel]}>Unit: {scale.gridStepCm} cm</Text>
+            <Text style={[styles.axisPositionLabel, styles.axisFront]}>{t('front')}</Text>
+            <Text style={[styles.axisPositionLabel, styles.axisBack]}>{t('back')}</Text>
+            <Text style={[styles.axisPositionLabel, styles.axisLeft]}>{t('left')}</Text>
+            <Text style={[styles.axisPositionLabel, styles.axisRight]}>{t('right')}</Text>
+            <Text style={[styles.axisPositionLabel, styles.unitLabel]}>{t('unit', { step: number(scale.gridStepCm) })}</Text>
             <View style={[styles.chartPlot, { width: chartSize, height: chartSize }]}>
               <OverlayChart layers={layers} size={chartSize} label={chartLabel} />
             </View>
           </View>
           <Text style={styles.hint}>
-            Estimated sway in cm, grid every {scale.gridStepCm} cm. Each trial is centred on its own mean; solid lines
-            are paths, dashed outlines are 95% sway ellipses.
+            {t('chartHint', { step: number(scale.gridStepCm) })}
           </Text>
           {selectedWithout && selectedWith && seriesPivotHeightCm(selectedWithout) !== seriesPivotHeightCm(selectedWith) && (
             <Text style={styles.hint}>
-              These series use different ankle-to-phone heights, which affects the estimated sway. Compare with care.
+              {t('heightMismatch')}
             </Text>
           )}
           {CONDITIONS.map((condition) => {
@@ -162,7 +171,7 @@ export default function ChartScreen() {
                 <View style={[styles.swatch, { backgroundColor: CONDITION_COLORS[condition] }]} />
                 <View style={styles.legendText}>
                   <Text style={styles.optionTitle}>
-                    {condition}: {seriesName(series)}
+                    {t(conditionKey(condition))}: {seriesName(series)}
                   </Text>
                   <Text style={styles.optionDetail}>{seriesSummary(series)}</Text>
                 </View>
@@ -172,11 +181,11 @@ export default function ChartScreen() {
         </>
       )}
       <Pressable accessibilityRole="button" style={commonStyles.button} onPress={() => setShowPicker(true)}>
-        <Text style={commonStyles.buttonText}>Configure chart</Text>
+        <Text style={commonStyles.buttonText}>{t('configureChartButton')}</Text>
       </Pressable>
       {layers.length > 0 && (
         <Pressable accessibilityRole="button" style={styles.clearButton} onPress={clearChart}>
-          <Text style={styles.clearButtonText}>Clear chart</Text>
+          <Text style={styles.clearButtonText}>{t('clearChart')}</Text>
         </Pressable>
       )}
     </ScrollView>

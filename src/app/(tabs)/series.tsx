@@ -22,9 +22,11 @@ import { commonStyles } from '@/components/commonStyles';
 import { SavedSeriesRow } from '@/components/SavedSeriesRow';
 import { SelectionBar } from '@/components/SelectionBar';
 import { useAppState } from '@/context/AppStateProvider';
+import { useLanguage } from '@/context/LanguageProvider';
 
 export default function SeriesScreen() {
   const { history, isLoading, clearHistory, updateSeriesLabel, deleteSeries, currentParticipant } = useAppState();
+  const { t } = useLanguage();
   const [pickedIds, setPickedIds] = useState<string[]>([]);
 
   // Ignore ids of series that no longer exist.
@@ -46,10 +48,10 @@ export default function SeriesScreen() {
 
   const confirmDeleteSelected = () => {
     const count = selectedIds.length;
-    Alert.alert(`Remove ${count} series?`, 'This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('removeSeries', { count }), t('cannotUndo'), [
+      { text: t('cancel'), style: 'cancel' },
       {
-        text: 'Remove',
+        text: t('remove'),
         style: 'destructive',
         onPress: () => {
           deleteSeries(selectedIds)
@@ -61,10 +63,10 @@ export default function SeriesScreen() {
   };
 
   const confirmClearHistory = () => {
-    Alert.alert('Remove all saved series?', `This removes all series for ${currentParticipant.name} and cannot be undone.`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('removeAllSeries'), t('removeAllWarning', { name: currentParticipant.name }), [
+      { text: t('cancel'), style: 'cancel' },
       {
-        text: 'Remove all',
+        text: t('removeAll'),
         style: 'destructive',
         onPress: () => {
           void clearHistory().catch((error: unknown) => console.warn('[series history] Could not clear history:', error));
@@ -85,11 +87,11 @@ export default function SeriesScreen() {
         />
       )}
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
-        <Text style={commonStyles.title}>Saved series</Text>
-        <Text style={commonStyles.subtitle}>Participant: {currentParticipant.name}</Text>
-        {isLoading && <Text style={commonStyles.subtitle}>Loading saved series...</Text>}
+        <Text style={commonStyles.title}>{t('savedSeries')}</Text>
+        <Text style={commonStyles.subtitle}>{t('participant', { name: currentParticipant.name })}</Text>
+        {isLoading && <Text style={commonStyles.subtitle}>{t('loadingSeries')}</Text>}
         {!isLoading && history.length === 0 && (
-          <Text style={commonStyles.subtitle}>Complete a series to save it here.</Text>
+          <Text style={commonStyles.subtitle}>{t('noSeries')}</Text>
         )}
         {history.map((savedSeries) => (
           <SavedSeriesRow
@@ -104,7 +106,7 @@ export default function SeriesScreen() {
         ))}
         {history.length > 0 && !selectionMode && (
           <Pressable style={styles.destructiveButton} onPress={confirmClearHistory}>
-            <Text style={commonStyles.buttonText}>Remove all saved series</Text>
+            <Text style={commonStyles.buttonText}>{t('removeAllButton')}</Text>
           </Pressable>
         )}
       </ScrollView>

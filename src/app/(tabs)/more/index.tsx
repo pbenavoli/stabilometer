@@ -19,21 +19,29 @@ import { Link } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { commonStyles } from '@/components/commonStyles';
 import { NavigationIcon } from '@/components/NavigationIcon';
+import { useLanguage } from '@/context/LanguageProvider';
 
 export default function MoreScreen() {
+  const { t } = useLanguage();
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={commonStyles.title}>More</Text>
+      <Text style={commonStyles.title}>{t('more')}</Text>
       <Link href="/more/live" asChild>
         <Pressable accessibilityRole="button" style={styles.item}>
           <NavigationIcon name="live" color="#2f6fed" />
-          <Text style={styles.itemText}>Live angles</Text>
+          <Text style={styles.itemText}>{t('liveAngles')}</Text>
+        </Pressable>
+      </Link>
+      <Link href="/more/language" asChild>
+        <Pressable accessibilityRole="button" style={styles.item}>
+          <NavigationIcon name="language" color="#2f6fed" />
+          <Text style={styles.itemText}>{t('language')}</Text>
         </Pressable>
       </Link>
       <Link href="/more/about" asChild>
         <Pressable accessibilityRole="button" style={styles.item}>
           <NavigationIcon name="about" color="#2f6fed" />
-          <Text style={styles.itemText}>About</Text>
+          <Text style={styles.itemText}>{t('about')}</Text>
         </Pressable>
       </Link>
     </ScrollView>

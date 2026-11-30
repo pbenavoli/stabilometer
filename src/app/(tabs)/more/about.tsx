@@ -20,10 +20,12 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { commonStyles } from '@/components/commonStyles';
 import MarkdownDocument from '@/components/MarkdownDocument';
+import { useLanguage } from '@/context/LanguageProvider';
 import usageGuide from '../../../../USAGE.md';
 
 export default function AboutScreen() {
   const version = Constants.expoConfig?.version;
+  const { t } = useLanguage();
   const [showManual, setShowManual] = useState(false);
 
   return (
@@ -34,15 +36,15 @@ export default function AboutScreen() {
             accessibilityRole="button"
             style={commonStyles.button}
             onPress={() => setShowManual(false)}>
-            <Text style={commonStyles.buttonText}>Back to About</Text>
+            <Text style={commonStyles.buttonText}>{t('backToAbout')}</Text>
           </Pressable>
           <MarkdownDocument markdown={usageGuide} />
         </>
       ) : (
         <>
-          <Text style={commonStyles.title}>About Stabilometer</Text>
-          <Text style={commonStyles.subtitle}>Version: {version || 'Unavailable'}</Text>
-          <Text style={styles.licenseTitle}>License</Text>
+          <Text style={commonStyles.title}>{t('aboutTitle')}</Text>
+          <Text style={commonStyles.subtitle}>{t('version', { version: version || t('versionUnavailable') })}</Text>
+          <Text style={styles.licenseTitle}>{t('license')}</Text>
           <Text style={styles.licenseText}>Copyright (C) 2026 Patrick Benavoli</Text>
           <Text style={styles.licenseText}>
             This program is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -62,7 +64,7 @@ export default function AboutScreen() {
             accessibilityRole="button"
             style={commonStyles.button}
             onPress={() => setShowManual(true)}>
-            <Text style={commonStyles.buttonText}>Read user manual</Text>
+            <Text style={commonStyles.buttonText}>{t('readManual')}</Text>
           </Pressable>
         </>
       )}

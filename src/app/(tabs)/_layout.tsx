@@ -18,9 +18,11 @@ along with this program. If not, see <https://gnu.org>.
 import { Tabs } from 'expo-router';
 import { NavigationIcon } from '@/components/NavigationIcon';
 import { useAppState } from '@/context/AppStateProvider';
+import { useLanguage } from '@/context/LanguageProvider';
 
 export default function TabLayout() {
   const { isMeasuring } = useAppState();
+  const { t } = useLanguage();
 
   return (
     <Tabs
@@ -34,15 +36,15 @@ export default function TabLayout() {
       <Tabs.Screen
         name="users"
         options={{
-          title: 'Users',
-          headerTitle: 'Participants',
+          title: t('users'),
+          headerTitle: t('participants'),
           tabBarIcon: ({ color, size }) => <NavigationIcon name="users" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Measure',
+          title: t('measure'),
           headerTitle: 'Stabilometer',
           tabBarIcon: ({ color, size }) => <NavigationIcon name="measure" color={color} size={size} />,
         }}
@@ -50,23 +52,23 @@ export default function TabLayout() {
       <Tabs.Screen
         name="series"
         options={{
-          title: 'Series',
-          headerTitle: 'Saved series',
+          title: t('series'),
+          headerTitle: t('savedSeries'),
           tabBarIcon: ({ color, size }) => <NavigationIcon name="series" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
         name="chart"
         options={{
-          title: 'Chart',
-          headerTitle: 'Stability chart',
+          title: t('chart'),
+          headerTitle: t('stabilityChart'),
           tabBarIcon: ({ color, size }) => <NavigationIcon name="chart" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
         name="more"
         options={{
-          title: 'More',
+          title: t('more'),
           headerShown: false,
           tabBarIcon: ({ color, size }) => <NavigationIcon name="more" color={color} size={size} />,
         }}

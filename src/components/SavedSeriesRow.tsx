@@ -18,8 +18,10 @@ along with this program. If not, see <https://gnu.org>.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ReadoutRow } from '@/components/ReadoutRow';
+import { useLanguage } from '@/context/LanguageProvider';
 import { seriesPivotHeightCm, type SavedSeries } from '@/hooks/useSeriesHistory';
 import { SWAY_MODEL_VERSION } from '@/lib/stability';
+import { conditionKey } from '@/lib/translations';
 
 export function SavedSeriesRow({
   series,
@@ -37,7 +39,8 @@ export function SavedSeriesRow({
   onLabelChange: (id: string, label: string) => void;
 }) {
   const [label, setLabel] = useState(series.label ?? '');
-  const title = label.trim() || series.condition;
+  const { t, language, number } = useLanguage();
+  const title = label.trim() || t(conditionKey(series.condition));
 
   return (
     <View style={styles.row}>
@@ -49,10 +52,10 @@ export function SavedSeriesRow({
       <View style={[styles.historyItem, selected && styles.historyItemSelected]}>
         <View style={styles.seriesHeader}>
           <TextInput
-            accessibilityLabel="Series label"
+            accessibilityLabel={t('seriesLabel')}
             editable={!selectionMode}
             maxLength={60}
-            placeholder="Add a label"
+            placeholder={t('addLabel')}
             returnKeyType="done"
             style={styles.seriesLabelInput}
             value={label}
@@ -64,48 +67,48 @@ export function SavedSeriesRow({
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${title} series details`}
-          accessibilityHint="Long press to select series for removal"
+          accessibilityLabel={t('seriesDetails', { title })}
+          accessibilityHint={t('selectSeriesHint')}
           delayLongPress={500}
           disabled={selectionMode}
           style={styles.seriesDetails}
           onLongPress={() => onStartSelection(series.id)}>
-          <Text style={styles.historyCondition}>{series.condition}</Text>
-          <Text style={styles.historyDate}>{new Date(series.recordedAt).toLocaleString()}</Text>
+          <Text style={styles.historyCondition}>{t(conditionKey(series.condition))}</Text>
+          <Text style={styles.historyDate}>{new Date(series.recordedAt).toLocaleString(language)}</Text>
           {series.swayModel !== SWAY_MODEL_VERSION && (
             <Text style={styles.outdatedNote}>
-              Recorded with an earlier, inaccurate sway model. Values are not comparable with newer series.
+              {t('oldSeriesWarning')}
             </Text>
           )}
-          <ReadoutRow label="Trials" value={`${series.aggregate.count}`} />
+          <ReadoutRow label={t('trials')} value={`${series.aggregate.count}`} />
           {typeof series.durationS === 'number' && (
-            <ReadoutRow label="Trial duration" value={`${series.durationS} s`} />
+            <ReadoutRow label={t('trialDuration')} value={`${series.durationS} s`} />
           )}
-          <ReadoutRow label="Ankle-to-phone height" value={`${seriesPivotHeightCm(series)} cm`} />
-          <ReadoutRow label="Mean sway area" value={`${series.aggregate.meanSwayAreaCm2.toFixed(1)} cm²`} />
-          <ReadoutRow label="Area SD across trials" value={`${series.aggregate.sdSwayAreaCm2.toFixed(1)} cm²`} />
-          <ReadoutRow label="Area consistency (CV)" value={`${series.aggregate.cvPercent.toFixed(0)}%`} />
-          <ReadoutRow label="Stability index" value={series.aggregate.meanStabilityIndex.toFixed(1)} />
+          <ReadoutRow label={t('height')} value={`${number(seriesPivotHeightCm(series))} cm`} />
+          <ReadoutRow label={t('meanSwayArea')} value={`${number(series.aggregate.meanSwayAreaCm2, 1)} cm²`} />
+          <ReadoutRow label={t('areaSD')} value={`${number(series.aggregate.sdSwayAreaCm2, 1)} cm²`} />
+          <ReadoutRow label={t('areaCV')} value={`${number(series.aggregate.cvPercent, 0)}%`} />
+          <ReadoutRow label={t('stabilityIndex')} value={number(series.aggregate.meanStabilityIndex, 1)} />
           {typeof series.aggregate.meanPathLengthMm === 'number' ? (
             <>
               <ReadoutRow
-                label="Mean estimated path length"
-                value={`${series.aggregate.meanPathLengthMm.toFixed(0)} mm`}
+                label={t('meanPath')}
+                value={`${number(series.aggregate.meanPathLengthMm, 0)} mm`}
               />
               <ReadoutRow
-                label="Path SD across trials"
-                value={`${series.aggregate.sdPathLengthMm.toFixed(1)} mm`}
+                label={t('pathSD')}
+                value={`${number(series.aggregate.sdPathLengthMm, 1)} mm`}
               />
               <ReadoutRow
-                label="Path consistency (CV)"
-                value={`${series.aggregate.cvPathLengthPercent.toFixed(0)}%`}
+                label={t('pathCV')}
+                value={`${number(series.aggregate.cvPathLengthPercent, 0)}%`}
               />
               {series.trialPathLengthsMm?.map((pathLengthMm, index) => (
-                <ReadoutRow key={index} label={`Trial ${index + 1} path`} value={`${pathLengthMm.toFixed(0)} mm`} />
+                <ReadoutRow key={index} label={t('trialPath', { trial: index + 1 })} value={`${number(pathLengthMm, 0)} mm`} />
               ))}
             </>
           ) : (
-            <ReadoutRow label="Path length" value="Unavailable for this saved series" />
+            <ReadoutRow label={t('pathLength')} value={t('pathUnavailable')} />
           )}
         </Pressable>
       </View>

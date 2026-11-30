@@ -20,6 +20,7 @@ import { Text, View } from 'react-native';
 import { type MeasurementOptions, useMeasurementOptions } from '@/hooks/useMeasurementOptions';
 import { useParticipants } from '@/hooks/useParticipants';
 import { type MeasurementCondition, useSeriesHistory } from '@/hooks/useSeriesHistory';
+import { useLanguage } from '@/context/LanguageProvider';
 
 /** Saved-series id picked for each condition's chart slot. */
 export type ChartSelection = Partial<Record<MeasurementCondition, string>>;
@@ -45,6 +46,7 @@ const AppStateContext = createContext<AppState | null>(null);
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const profiles = useParticipants();
+  const { t } = useLanguage();
   const currentParticipant = profiles.data?.participants.find((participant) => participant.id === profiles.data?.currentId);
   const history = useSeriesHistory(currentParticipant?.id);
   const measurementOptions = useMeasurementOptions();
@@ -65,9 +67,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   if (!profiles.data || !currentParticipant || measurementOptions.optionsLoading || measurementOptions.optionsError ||
       history.isLoading || history.historyError) {
-    const message = profiles.error ?? (measurementOptions.optionsError || history.historyError
-      ? 'Could not load saved data. Restart the app and try again.'
-      : 'Loading saved data...');
+    const message = profiles.error === 'load' ? t('participantsLoadError') : (measurementOptions.optionsError || history.historyError
+      ? t('dataLoadError')
+      : t('loading'));
     return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}><Text>{message}</Text></View>;
   }
 
@@ -113,7 +115,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setChartSeries,
         clearChart,
       }}>
-      {profiles.error && <Text accessibilityRole="alert" style={{ color: '#b00020', padding: 8 }}>{profiles.error}</Text>}
+      {profiles.error === 'save' && <Text accessibilityRole="alert" style={{ color: '#b00020', padding: 8 }}>{t('participantsSaveError')}</Text>}
       {children}
     </AppStateContext.Provider>
   );

@@ -27,6 +27,13 @@ const jsxRuntime = {
   jsxs: (type, props) => ({ type, props }),
 };
 
+const translationSource = fs.readFileSync(path.join(__dirname, '../src/lib/translations.ts'), 'utf8');
+const translationExports = {};
+new Function('exports', ts.transpileModule(translationSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS },
+}).outputText)(translationExports);
+let language = 'en-US';
+
 function loadScreen(file, dependencies, useState = () => {}) {
   const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   const { outputText } = ts.transpileModule(source, {
@@ -36,6 +43,9 @@ function loadScreen(file, dependencies, useState = () => {}) {
   const localRequire = (name) => {
     if (name === 'react/jsx-runtime') return jsxRuntime;
     if (name === 'react') return { useMemo: (factory) => factory(), useState };
+    if (name === '@/context/LanguageProvider') return {
+      useLanguage: () => ({ language, t: (key, params) => translationExports.translate(language, key, params) }),
+    };
     if (Object.hasOwn(dependencies, name)) return dependencies[name];
     return require(name);
   };
@@ -178,15 +188,42 @@ test('More links to Live and About in a nested stack', () => {
   const links = descendants(More()).filter((node) => node.type === 'Link');
   assert.deepEqual(links.map((link) => [textContent(link), link.props.href]), [
     ['Live angles', '/more/live'],
+    ['Language', '/more/language'],
     ['About', '/more/about'],
   ]);
   assert.deepEqual(links.map((link) => descendants(link).find((node) => node.type === 'NavigationIcon').props.name), [
-    'live', 'about',
+    'live', 'language', 'about',
   ]);
   const Layout = loadScreen('src/app/(tabs)/more/_layout.tsx', {
     'expo-router': { Stack: { Screen: 'Screen' } },
   });
   const layout = Layout();
-  assert.deepEqual(layout.props.children.map((screen) => screen.props.name), ['index', 'live', 'about']);
+  assert.deepEqual(layout.props.children.map((screen) => screen.props.name), ['index', 'live', 'about', 'language']);
   assert.equal(layout.props.screenOptions.headerTransparent, false);
+});
+
+test('tab titles and More menu change to French', () => {
+  language = 'fr';
+  try {
+    const Layout = loadScreen('src/app/(tabs)/_layout.tsx', {
+      'expo-router': { Tabs: { Screen: 'Screen' } },
+      '@/components/NavigationIcon': { NavigationIcon: 'NavigationIcon' },
+      '@/context/AppStateProvider': { useAppState: () => ({ isMeasuring: false }) },
+    });
+    assert.deepEqual(Layout().props.children.map((screen) => screen.props.options.title),
+      ['Profils', 'Mesure', 'Séries', 'Graphe', 'Plus']);
+    const More = loadScreen('src/app/(tabs)/more/index.tsx', {
+      'expo-router': { Link: 'Link' },
+      'react-native': {
+        Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text',
+        StyleSheet: { create: (styles) => styles },
+      },
+      '@/components/commonStyles': { commonStyles: {} },
+      '@/components/NavigationIcon': { NavigationIcon: 'NavigationIcon' },
+    });
+    assert.deepEqual(descendants(More()).filter((node) => node.type === 'Link').map(textContent),
+      ['Angles en direct', 'Langue', 'À propos']);
+  } finally {
+    language = 'en-US';
+  }
 });

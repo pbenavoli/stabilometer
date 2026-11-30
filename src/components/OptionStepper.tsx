@@ -16,6 +16,7 @@ along with this program. If not, see <https://gnu.org>.
 */
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useLanguage } from '@/context/LanguageProvider';
 
 export function OptionStepper({
   label,
@@ -32,13 +33,14 @@ export function OptionStepper({
   onDecrease: () => void;
   onIncrease: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <View style={styles.optionRow}>
       <Text style={styles.optionLabel}>{label}</Text>
       <View style={styles.stepper}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Decrease ${label}`}
+          accessibilityLabel={t('decrease', { label })}
           disabled={!canDecrease}
           style={[styles.stepperButton, !canDecrease && styles.stepperButtonDisabled]}
           onPress={onDecrease}>
@@ -49,7 +51,7 @@ export function OptionStepper({
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Increase ${label}`}
+          accessibilityLabel={t('increase', { label })}
           disabled={!canIncrease}
           style={[styles.stepperButton, !canIncrease && styles.stepperButtonDisabled]}
           onPress={onIncrease}>

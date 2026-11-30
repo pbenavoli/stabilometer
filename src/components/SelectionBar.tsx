@@ -17,6 +17,7 @@ along with this program. If not, see <https://gnu.org>.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { TrashIcon } from '@/components/TrashIcon';
+import { useLanguage } from '@/context/LanguageProvider';
 
 /** Contextual bar shown while series are being selected, in the style of a mail app's multi-select. */
 export function SelectionBar({
@@ -32,20 +33,21 @@ export function SelectionBar({
   onToggleAll: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <View style={styles.bar}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Cancel selection" style={styles.iconButton} onPress={onCancel}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('cancelSelection')} style={styles.iconButton} onPress={onCancel}>
         <Text style={styles.cancelGlyph}>✕</Text>
       </Pressable>
       <Text accessibilityLiveRegion="polite" style={styles.count}>
-        {count} selected
+        {t('selected', { count })}
       </Text>
       <Pressable accessibilityRole="button" style={styles.textButton} onPress={onToggleAll}>
-        <Text style={styles.textButtonLabel}>{allSelected ? 'None' : 'All'}</Text>
+        <Text style={styles.textButtonLabel}>{t(allSelected ? 'none' : 'all')}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Delete ${count} selected series`}
+        accessibilityLabel={t('deleteSelected', { count })}
         style={styles.iconButton}
         onPress={onDelete}>
         <TrashIcon color="#b00020" />

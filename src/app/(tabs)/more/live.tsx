@@ -22,6 +22,7 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-n
 import { commonStyles } from '@/components/commonStyles';
 import { ReadoutRow } from '@/components/ReadoutRow';
 import { useAppState } from '@/context/AppStateProvider';
+import { useLanguage } from '@/context/LanguageProvider';
 import { useDeviceMotion } from '@/hooks/useDeviceMotion';
 import { gravityOf, leanDegrees, tiltSines } from '@/lib/orientation';
 
@@ -30,16 +31,15 @@ const LEVEL_FULL_SCALE_DEG = 5;
 const LEVEL_DOT_SIZE = 18;
 const RAD_TO_DEG = 180 / Math.PI;
 
-const direction = (deg: number, positive: string, negative: string) =>
-  `${Math.abs(deg).toFixed(1)}° ${deg >= 0 ? positive : negative}`;
-
-const degrees = (radians: number | undefined) => (radians === undefined ? '—' : `${(radians * RAD_TO_DEG).toFixed(1)}°`);
-
 const clamp = (value: number) => Math.max(-1, Math.min(1, value));
 
 export default function LiveScreen() {
   const { status, subscribe } = useDeviceMotion();
   const { options } = useAppState();
+  const { t, number } = useLanguage();
+  const direction = (deg: number, positive: string, negative: string) =>
+    `${number(Math.abs(deg), 1)}° ${deg >= 0 ? positive : negative}`;
+  const degrees = (radians: number | undefined) => radians === undefined ? '—' : `${number(radians * RAD_TO_DEG, 1)}°`;
   const { width } = useWindowDimensions();
   const [reading, setReading] = useState<DeviceMotionMeasurement | null>(null);
   const latestRef = useRef<DeviceMotionMeasurement | null>(null);
@@ -70,63 +70,65 @@ export default function LiveScreen() {
 
   return (
     <ScrollView alwaysBounceVertical={false} contentContainerStyle={styles.content}>
-      <Text style={commonStyles.title}>Live angles</Text>
+      <Text style={commonStyles.title}>{t('liveAngles')}</Text>
       <Text style={styles.hint}>
-        Hold the phone upright against your abdomen, screen facing out, then lean to check each direction.
+        {t('liveHint')}
       </Text>
 
       {status !== 'ready' ? (
         <Text style={styles.warning}>
-          {status === 'checking' ? 'Checking motion sensors…' : 'Motion sensors are unavailable or access was denied.'}
+          {t(status === 'checking' ? 'checkingSensors' : 'sensorsUnavailableOrDenied')}
         </Text>
       ) : (
         <>
           <View
             accessibilityLabel={
               lean
-                ? `Level. ${direction(lean.lateralDeg, 'right', 'left')}, ${direction(lean.forwardDeg, 'forward', 'back')}`
-                : 'Level, waiting for sensor data'
+                ? t('level', {
+                  lateral: direction(lean.lateralDeg, t('rightDirection'), t('leftDirection')),
+                  forward: direction(lean.forwardDeg, t('forward'), t('backward')),
+                })
+                : t('levelWaiting')
             }
             style={[styles.level, { width: levelSize, height: levelSize }]}>
             <View style={styles.levelVertical} />
             <View style={styles.levelHorizontal} />
-            <Text style={[styles.levelLabel, styles.levelFront]}>Front</Text>
-            <Text style={[styles.levelLabel, styles.levelBack]}>Back</Text>
-            <Text style={[styles.levelLabel, styles.levelLeft]}>Left</Text>
-            <Text style={[styles.levelLabel, styles.levelRight]}>Right</Text>
+            <Text style={[styles.levelLabel, styles.levelFront]}>{t('front')}</Text>
+            <Text style={[styles.levelLabel, styles.levelBack]}>{t('back')}</Text>
+            <Text style={[styles.levelLabel, styles.levelLeft]}>{t('left')}</Text>
+            <Text style={[styles.levelLabel, styles.levelRight]}>{t('right')}</Text>
             <View style={[styles.levelDot, { left: dotLeft, top: dotTop }]} />
           </View>
-          <Text style={styles.hint}>Full scale is ±{LEVEL_FULL_SCALE_DEG}° of lean.</Text>
+          <Text style={styles.hint}>{t('fullScale', { degrees: LEVEL_FULL_SCALE_DEG })}</Text>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Lean used for the chart</Text>
-            <ReadoutRow label="Left / right" value={lean ? direction(lean.lateralDeg, 'right', 'left') : '—'} />
-            <ReadoutRow label="Front / back" value={lean ? direction(lean.forwardDeg, 'forward', 'back') : '—'} />
+            <Text style={styles.sectionTitle}>{t('leanForChart')}</Text>
+            <ReadoutRow label={t('leftRight')} value={lean ? direction(lean.lateralDeg, t('rightDirection'), t('leftDirection')) : '—'} />
+            <ReadoutRow label={t('frontBack')} value={lean ? direction(lean.forwardDeg, t('forward'), t('backward')) : '—'} />
             <ReadoutRow
-              label={`Sway at ${options.pivotHeightCm} cm: left / right`}
-              value={tilt ? `${(options.pivotHeightCm * tilt.right).toFixed(2)} cm` : '—'}
+              label={t('swayLeftRight', { height: number(options.pivotHeightCm) })}
+              value={tilt ? `${number(options.pivotHeightCm * tilt.right, 2)} cm` : '—'}
             />
             <ReadoutRow
-              label={`Sway at ${options.pivotHeightCm} cm: front / back`}
-              value={tilt ? `${(options.pivotHeightCm * tilt.forward).toFixed(2)} cm` : '—'}
+              label={t('swayFrontBack', { height: number(options.pivotHeightCm) })}
+              value={tilt ? `${number(options.pivotHeightCm * tilt.forward, 2)} cm` : '—'}
             />
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Gravity in the phone frame</Text>
-            <ReadoutRow label="x (screen right)" value={gravity ? `${gravity.x.toFixed(2)} m/s²` : '—'} />
-            <ReadoutRow label="y (screen up)" value={gravity ? `${gravity.y.toFixed(2)} m/s²` : '—'} />
-            <ReadoutRow label="z (out of screen)" value={gravity ? `${gravity.z.toFixed(2)} m/s²` : '—'} />
+            <Text style={styles.sectionTitle}>{t('gravity')}</Text>
+            <ReadoutRow label={t('xAxis')} value={gravity ? `${number(gravity.x, 2)} m/s²` : '—'} />
+            <ReadoutRow label={t('yAxis')} value={gravity ? `${number(gravity.y, 2)} m/s²` : '—'} />
+            <ReadoutRow label={t('zAxis')} value={gravity ? `${number(gravity.z, 2)} m/s²` : '—'} />
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Raw yaw / pitch / roll</Text>
-            <ReadoutRow label="Yaw (α, about z)" value={degrees(reading?.rotation.alpha)} />
-            <ReadoutRow label="Pitch (β, about x)" value={degrees(reading?.rotation.beta)} />
-            <ReadoutRow label="Roll (γ, about y)" value={degrees(reading?.rotation.gamma)} />
+            <Text style={styles.sectionTitle}>{t('rawAngles')}</Text>
+            <ReadoutRow label={t('yaw')} value={degrees(reading?.rotation.alpha)} />
+            <ReadoutRow label={t('pitch')} value={degrees(reading?.rotation.beta)} />
+            <ReadoutRow label={t('roll')} value={degrees(reading?.rotation.gamma)} />
             <Text style={styles.hint}>
-              Shown for reference only. With the phone upright, pitch sits near 90° and these angles become
-              unreliable, so the app does not use them for sway.
+              {t('anglesHint')}
             </Text>
           </View>
         </>

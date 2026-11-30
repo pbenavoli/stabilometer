@@ -80,6 +80,8 @@ function memoryStorage(initial = {}) {
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const stability = { DEFAULT_PIVOT_HEIGHT_CM: 100, SWAY_MODEL_VERSION: 2, toTrialShape: () => ({}) };
+const { translate } = load('src/lib/translations.ts', {});
+const languageContext = { useLanguage: () => ({ t: (key, params) => translate('en-US', key, params) }) };
 
 test('migrates default settings once and persists separate participant settings and selection', async () => {
   const storage = memoryStorage({
@@ -202,6 +204,7 @@ test('switching during an unfinished series requires explicit confirmation', () 
       StyleSheet: { create: (styles) => styles },
     },
     '@/components/commonStyles': { commonStyles: {} },
+    '@/context/LanguageProvider': languageContext,
     '@/hooks/useParticipants': { MAX_PARTICIPANT_NAME_LENGTH: 40 },
     '@/context/AppStateProvider': { useAppState: () => ({
       participants: [{ id: 'default', name: 'Default' }, { id: 'p1', name: 'P01' }],
@@ -258,6 +261,7 @@ test('measurement options are shared while labels and heights follow the partici
     react: { ...runner.react, createContext: () => ({ Provider: 'Provider' }), useCallback: (fn) => fn, useContext: () => null },
     'react/jsx-runtime': jsx,
     'react-native': { Text: 'Text', View: 'View' },
+    '@/context/LanguageProvider': languageContext,
     '@/hooks/useParticipants': { useParticipants: () => profiles },
     '@/hooks/useMeasurementOptions': { useMeasurementOptions: () => ({
       options: globalOptions,
