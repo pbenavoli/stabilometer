@@ -16,14 +16,23 @@ along with this program. If not, see <https://gnu.org>.
 */
 
 import { createContext, type ReactNode, useCallback, useContext, useState } from 'react';
-import { useMeasurementOptions } from '@/hooks/useMeasurementOptions';
+import { Text, View } from 'react-native';
+import { type MeasurementOptions, useMeasurementOptions } from '@/hooks/useMeasurementOptions';
+import { useParticipants } from '@/hooks/useParticipants';
 import { type MeasurementCondition, useSeriesHistory } from '@/hooks/useSeriesHistory';
 
 /** Saved-series id picked for each condition's chart slot. */
 export type ChartSelection = Partial<Record<MeasurementCondition, string>>;
 
-type AppState = ReturnType<typeof useSeriesHistory> &
-  ReturnType<typeof useMeasurementOptions> & {
+type AppState = ReturnType<typeof useSeriesHistory> & {
+    options: MeasurementOptions;
+    updateOptions: (next: MeasurementOptions) => void;
+    participants: NonNullable<ReturnType<typeof useParticipants>['data']>['participants'];
+    currentParticipant: NonNullable<ReturnType<typeof useParticipants>['data']>['participants'][number];
+    createParticipant: ReturnType<typeof useParticipants>['createParticipant'];
+    selectParticipant: ReturnType<typeof useParticipants>['selectParticipant'];
+    isSeriesInProgress: boolean;
+    setIsSeriesInProgress: (inProgress: boolean) => void;
     /** True while a countdown or recording is running; the tab bar is hidden to avoid mid-trial navigation. */
     isMeasuring: boolean;
     setIsMeasuring: (isMeasuring: boolean) => void;
@@ -35,9 +44,12 @@ type AppState = ReturnType<typeof useSeriesHistory> &
 const AppStateContext = createContext<AppState | null>(null);
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const history = useSeriesHistory();
+  const profiles = useParticipants();
+  const currentParticipant = profiles.data?.participants.find((participant) => participant.id === profiles.data?.currentId);
+  const history = useSeriesHistory(currentParticipant?.id);
   const measurementOptions = useMeasurementOptions();
   const [isMeasuring, setIsMeasuring] = useState(false);
+  const [isSeriesInProgress, setIsSeriesInProgress] = useState(false);
   const [chartSelection, setChartSelection] = useState<ChartSelection>({});
 
   const setChartSeries = useCallback((condition: MeasurementCondition, id: string | null) => {
@@ -51,17 +63,57 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const clearChart = useCallback(() => setChartSelection({}), []);
 
+  if (!profiles.data || !currentParticipant || measurementOptions.optionsLoading || measurementOptions.optionsError ||
+      history.isLoading || history.historyError) {
+    const message = profiles.error ?? (measurementOptions.optionsError || history.historyError
+      ? 'Could not load saved data. Restart the app and try again.'
+      : 'Loading saved data...');
+    return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}><Text>{message}</Text></View>;
+  }
+
+  const options = {
+    ...measurementOptions.options,
+    defaultLabel: currentParticipant.defaultLabel,
+    pivotHeightCm: currentParticipant.pivotHeightCm,
+  };
+  const updateOptions = (next: MeasurementOptions) => {
+    if (next.durationS !== options.durationS || next.trialsPerSeries !== options.trialsPerSeries) {
+      measurementOptions.updateOptions({
+        ...measurementOptions.options,
+        durationS: next.durationS,
+        trialsPerSeries: next.trialsPerSeries,
+      });
+    }
+    if (next.defaultLabel !== options.defaultLabel || next.pivotHeightCm !== options.pivotHeightCm) {
+      void profiles.updateParticipant({ defaultLabel: next.defaultLabel, pivotHeightCm: next.pivotHeightCm })
+        .catch((error: unknown) => console.warn('[participants] Could not update settings:', error));
+    }
+  };
+  const selectParticipant = (id: string) => {
+    clearChart();
+    setIsSeriesInProgress(false);
+    return profiles.selectParticipant(id);
+  };
+
   return (
     <AppStateContext.Provider
       value={{
         ...history,
-        ...measurementOptions,
+        options,
+        updateOptions,
+        participants: profiles.data.participants,
+        currentParticipant,
+        createParticipant: profiles.createParticipant,
+        selectParticipant,
+        isSeriesInProgress,
+        setIsSeriesInProgress,
         isMeasuring,
         setIsMeasuring,
         chartSelection,
         setChartSeries,
         clearChart,
       }}>
+      {profiles.error && <Text accessibilityRole="alert" style={{ color: '#b00020', padding: 8 }}>{profiles.error}</Text>}
       {children}
     </AppStateContext.Provider>
   );

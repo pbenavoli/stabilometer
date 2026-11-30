@@ -117,13 +117,17 @@ test('completed series saves its selected height alongside its calculated result
 
 test('legacy options get the default height and height updates are persisted in order', async () => {
   let state;
+  let stateCall = 0;
   let effect;
   let queue;
   const writes = [];
   const react = {
     useState(initial) {
-      state = initial;
-      return [state, (value) => { state = value; }];
+      if (stateCall++ === 0) {
+        state = initial;
+        return [state, (value) => { state = value; }];
+      }
+      return [initial, () => {}];
     },
     useRef(initial) {
       queue = { current: initial };

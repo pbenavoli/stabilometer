@@ -73,7 +73,7 @@ function sanitize(value: Partial<MeasurementOptions>): MeasurementOptions {
   };
 }
 
-function parseOptions(value: string | null): MeasurementOptions {
+export function parseOptions(value: string | null): MeasurementOptions {
   if (!value) return DEFAULT_MEASUREMENT_OPTIONS;
 
   try {
@@ -85,6 +85,8 @@ function parseOptions(value: string | null): MeasurementOptions {
 
 export function useMeasurementOptions() {
   const [options, setOptions] = useState<MeasurementOptions>(DEFAULT_MEASUREMENT_OPTIONS);
+  const [optionsLoading, setOptionsLoading] = useState(true);
+  const [optionsError, setOptionsError] = useState(false);
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
@@ -95,7 +97,14 @@ export function useMeasurementOptions() {
       if (isMounted) setOptions(parseOptions(stored));
     }
 
-    loadOptions().catch((error: unknown) => console.warn('[measurement options] Could not load:', error));
+    loadOptions()
+      .catch((error: unknown) => {
+        console.warn('[measurement options] Could not load:', error);
+        if (isMounted) setOptionsError(true);
+      })
+      .finally(() => {
+        if (isMounted) setOptionsLoading(false);
+      });
     return () => {
       isMounted = false;
     };
@@ -109,5 +118,5 @@ export function useMeasurementOptions() {
       .catch((error: unknown) => console.warn('[measurement options] Could not save:', error));
   }
 
-  return { options, updateOptions };
+  return { options, updateOptions, optionsLoading, optionsError };
 }

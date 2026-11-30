@@ -44,7 +44,7 @@ export default function LiveScreen() {
   const [reading, setReading] = useState<DeviceMotionMeasurement | null>(null);
   const latestRef = useRef<DeviceMotionMeasurement | null>(null);
 
-  // Stream only while this tab is focused, and repaint at a calm rate rather than at the sensor rate.
+  // Stream only while this screen is focused, and repaint at a calm rate rather than at the sensor rate.
   useFocusEffect(
     useCallback(() => {
       if (status !== 'ready') return undefined;

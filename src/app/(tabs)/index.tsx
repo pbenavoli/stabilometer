@@ -41,7 +41,7 @@ import { aggregateTrials, computeStabilityMetrics, type StabilityMetrics } from 
 
 export default function MeasureScreen() {
   const { status, subscribe } = useDeviceMotion();
-  const { options, updateOptions, saveSeries, setIsMeasuring } = useAppState();
+  const { options, updateOptions, saveSeries, setIsMeasuring, currentParticipant, setIsSeriesInProgress } = useAppState();
   const { playStart, playEnd } = useSessionSounds();
   const [trials, setTrials] = useState<StabilityMetrics[]>([]);
   const [condition, setCondition] = useState<MeasurementCondition>('Without orthosis');
@@ -65,6 +65,7 @@ export default function MeasureScreen() {
       updateOptions({ ...options, pivotHeightCm: heightValue });
     }
     strongBuzz();
+    setIsSeriesInProgress(true);
     setIsMeasuring(true);
     session.start();
   };
@@ -99,6 +100,7 @@ export default function MeasureScreen() {
   useEffect(() => {
     if (seriesComplete && aggregate && !savedSeriesRef.current) {
       savedSeriesRef.current = true;
+      setIsSeriesInProgress(false);
       void saveSeries(condition, aggregate, trials, options.durationS, options.pivotHeightCm, options.defaultLabel).catch(
         (error: unknown) => console.warn('[series history] Could not save series:', error),
       );
@@ -106,10 +108,11 @@ export default function MeasureScreen() {
     if (!seriesComplete) {
       savedSeriesRef.current = false;
     }
-  }, [aggregate, condition, options.defaultLabel, options.durationS, options.pivotHeightCm, saveSeries, seriesComplete, trials]);
+  }, [aggregate, condition, options.defaultLabel, options.durationS, options.pivotHeightCm, saveSeries, seriesComplete, setIsSeriesInProgress, trials]);
 
   const startNewSeries = () => {
     setTrials([]);
+    setIsSeriesInProgress(false);
     session.reset();
   };
 
@@ -146,6 +149,7 @@ export default function MeasureScreen() {
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled">
       <Text style={commonStyles.title}>Stabilometer</Text>
+      <Text style={commonStyles.subtitle}>Participant: {currentParticipant.name}</Text>
       <Text style={commonStyles.subtitle}>Sensor status: {status}</Text>
 
       {status === 'unavailable' && (

@@ -24,7 +24,7 @@ import { SelectionBar } from '@/components/SelectionBar';
 import { useAppState } from '@/context/AppStateProvider';
 
 export default function SeriesScreen() {
-  const { history, isLoading, clearHistory, updateSeriesLabel, deleteSeries } = useAppState();
+  const { history, isLoading, clearHistory, updateSeriesLabel, deleteSeries, currentParticipant } = useAppState();
   const [pickedIds, setPickedIds] = useState<string[]>([]);
 
   // Ignore ids of series that no longer exist.
@@ -61,7 +61,7 @@ export default function SeriesScreen() {
   };
 
   const confirmClearHistory = () => {
-    Alert.alert('Remove all saved series?', 'This cannot be undone.', [
+    Alert.alert('Remove all saved series?', `This removes all series for ${currentParticipant.name} and cannot be undone.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove all',
@@ -86,6 +86,7 @@ export default function SeriesScreen() {
       )}
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
         <Text style={commonStyles.title}>Saved series</Text>
+        <Text style={commonStyles.subtitle}>Participant: {currentParticipant.name}</Text>
         {isLoading && <Text style={commonStyles.subtitle}>Loading saved series...</Text>}
         {!isLoading && history.length === 0 && (
           <Text style={commonStyles.subtitle}>Complete a series to save it here.</Text>

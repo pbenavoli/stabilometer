@@ -13,8 +13,8 @@ Stabilometer est une application Expo / React Native qui enregistre et compare d
 - Séries enregistrées localement, avec indication de la condition et noms modifiables.
 - Graphique superposé comparant une série `Without orthosis` (sans orthèse) et une série `With orthosis` (avec orthèse) de même durée. Les trajectoires et les contours des ellipses à 95 % sont affichés respectivement en rouge et en vert.
 - Options locales, historique des séries, suppression par sélection multiple et suppression de toutes les séries.
-- Onglet **Live** affichant les angles d’inclinaison actuels, un niveau à bulle et les valeurs brutes de lacet, tangage et roulis, pour vérifier le capteur et le sens des axes.
-- Onglet **About** affichant la version de l’application et la notice de licence GPL.
+- **More** → **Live angles** affiche les angles d’inclinaison actuels, un niveau à bulle et les valeurs brutes de lacet, tangage et roulis, pour vérifier le capteur et le sens des axes.
+- **More** → **About** affiche la version de l’application et la notice de licence GPL.
 
 ## Prérequis
 
@@ -69,7 +69,7 @@ La distribution interne iOS peut nécessiter l’enregistrement de l’appareil 
 
 L’indication `Unit: … cm` du graphique correspond à l’espacement du quadrillage. `Front` / `Back` désignent l’avant et l’arrière sur l’axe vertical ; `Left` / `Right` désignent la gauche et la droite sur l’axe horizontal.
 
-Utilisez l’onglet **Live** pour vérifier le capteur avant l’enregistrement : inclinez-vous vers l’avant, l’arrière, la gauche et la droite et vérifiez que la bulle et les angles évoluent dans le sens attendu.
+Utilisez **More** → **Live angles** pour vérifier le capteur avant l’enregistrement : inclinez-vous vers l’avant, l’arrière, la gauche et la droite et vérifiez que la bulle et les angles évoluent dans le sens attendu.
 
 ## Fonctionnement des estimations
 

@@ -45,30 +45,30 @@ export const seriesPivotHeightCm = (series: SavedSeries) => series.pivotHeightCm
 
 function parseHistory(value: string | null): SavedSeries[] {
   if (!value) return [];
-
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? (parsed as SavedSeries[]) : [];
-  } catch {
-    return [];
-  }
+  const parsed: unknown = JSON.parse(value);
+  if (!Array.isArray(parsed)) throw new Error('Invalid series history');
+  return parsed as SavedSeries[];
 }
 
-export function useSeriesHistory() {
+export function useSeriesHistory(participantId = 'default') {
   const [history, setHistory] = useState<SavedSeries[]>([]);
+  const [historyId, setHistoryId] = useState(participantId);
   const [isLoading, setIsLoading] = useState(true);
+  const [historyError, setHistoryError] = useState(false);
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const activeParticipantRef = useRef(participantId);
+  const storageKey = participantId === 'default' ? STORAGE_KEY : `${STORAGE_KEY}.${participantId}`;
 
   function updateHistory(transform: (current: SavedSeries[]) => SavedSeries[]) {
     const operation = writeQueueRef.current.then(async () => {
-      const stored = await Storage.getItem(STORAGE_KEY);
+      const stored = await Storage.getItem(storageKey);
       const nextHistory = transform(parseHistory(stored));
       if (nextHistory.length === 0) {
-        await Storage.removeItem(STORAGE_KEY);
+        await Storage.removeItem(storageKey);
       } else {
-        await Storage.setItem(STORAGE_KEY, JSON.stringify(nextHistory));
+        await Storage.setItem(storageKey, JSON.stringify(nextHistory));
       }
-      setHistory(nextHistory);
+      if (activeParticipantRef.current === participantId) setHistory(nextHistory);
     });
     writeQueueRef.current = operation.catch(() => undefined);
     return operation;
@@ -76,13 +76,22 @@ export function useSeriesHistory() {
 
   useEffect(() => {
     let isMounted = true;
+    activeParticipantRef.current = participantId;
 
     async function loadHistory() {
       try {
-        const stored = await Storage.getItem(STORAGE_KEY);
-        if (isMounted) setHistory(parseHistory(stored));
+        await writeQueueRef.current;
+        const stored = await Storage.getItem(storageKey);
+        if (isMounted && activeParticipantRef.current === participantId) {
+          setHistory(parseHistory(stored));
+          setHistoryId(participantId);
+          setHistoryError(false);
+        }
+      } catch (error) {
+        console.warn('[series history] Could not load:', error);
+        if (isMounted) setHistoryError(true);
       } finally {
-        if (isMounted) setIsLoading(false);
+        if (isMounted && activeParticipantRef.current === participantId) setIsLoading(false);
       }
     }
 
@@ -90,7 +99,7 @@ export function useSeriesHistory() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [participantId, storageKey]);
 
   async function saveSeries(
     condition: MeasurementCondition,
@@ -130,5 +139,13 @@ export function useSeriesHistory() {
     await updateHistory((current) => current.filter((series) => !ids.includes(series.id)));
   }
 
-  return { history, isLoading, saveSeries, clearHistory, updateSeriesLabel, deleteSeries };
+  return {
+    history: historyId === participantId ? history : [],
+    isLoading: isLoading || historyId !== participantId,
+    historyError,
+    saveSeries,
+    clearHistory,
+    updateSeriesLabel,
+    deleteSeries,
+  };
 }

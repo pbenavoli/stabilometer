@@ -13,8 +13,8 @@ Stabilometer is an Expo / React Native app for recording and comparing phone-mot
 - Locally saved series with condition labels and editable series names.
 - Overlay chart comparing one `Without orthosis` series and one `With orthosis` series of the same duration. Paths and 95% ellipse outlines are shown in red and green respectively.
 - Local options, series history, multi-select deletion, and clear-all controls.
-- A **Live** tab that shows the current lean angles, a bubble level, and the raw yaw/pitch/roll values, for checking the sensor and the axis directions.
-- An **About** tab showing the application version and GPL license notice.
+- **More** → **Live angles** shows the current lean angles, a bubble level, and the raw yaw/pitch/roll values, for checking the sensor and the axis directions.
+- **More** → **About** shows the application version and GPL license notice.
 
 ## Requirements
 
@@ -69,7 +69,7 @@ The iOS internal distribution build may require registering the device with the 
 
 The chart's `Unit: … cm` label is its grid spacing. `Front` / `Back` identify the vertical direction; `Left` / `Right` identify the horizontal direction.
 
-Use the **Live** tab to check the sensor before recording: lean forward, back, left and right and confirm the bubble and the angles move in the expected direction.
+Use **More** → **Live angles** to check the sensor before recording: lean forward, back, left and right and confirm the bubble and the angles move in the expected direction.
 
 ## How the estimates work
 

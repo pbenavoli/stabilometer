@@ -16,6 +16,7 @@ along with this program. If not, see <https://gnu.org>.
 */
 
 import { Tabs } from 'expo-router';
+import { NavigationIcon } from '@/components/NavigationIcon';
 import { useAppState } from '@/context/AppStateProvider';
 
 export default function TabLayout() {
@@ -25,17 +26,51 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerTitleAlign: 'center',
-        tabBarIcon: () => null,
-        tabBarLabelPosition: 'beside-icon',
-        tabBarLabelStyle: { fontSize: 14, fontWeight: '600' },
+        tabBarLabelPosition: 'below-icon',
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
         // Hidden mid-trial so the screen can't be left by accident.
         tabBarStyle: isMeasuring ? { display: 'none' } : undefined,
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Measure', headerTitle: 'Stabilometer' }} />
-      <Tabs.Screen name="series" options={{ title: 'Series', headerTitle: 'Saved series' }} />
-      <Tabs.Screen name="chart" options={{ title: 'Chart', headerTitle: 'Stability chart' }} />
-      <Tabs.Screen name="live" options={{ title: 'Live', headerTitle: 'Live angles' }} />
-      <Tabs.Screen name="about" options={{ title: 'About', headerTitle: 'About' }} />
+      <Tabs.Screen
+        name="users"
+        options={{
+          title: 'Users',
+          headerTitle: 'Participants',
+          tabBarIcon: ({ color, size }) => <NavigationIcon name="users" color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Measure',
+          headerTitle: 'Stabilometer',
+          tabBarIcon: ({ color, size }) => <NavigationIcon name="measure" color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="series"
+        options={{
+          title: 'Series',
+          headerTitle: 'Saved series',
+          tabBarIcon: ({ color, size }) => <NavigationIcon name="series" color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="chart"
+        options={{
+          title: 'Chart',
+          headerTitle: 'Stability chart',
+          tabBarIcon: ({ color, size }) => <NavigationIcon name="chart" color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="more"
+        options={{
+          title: 'More',
+          headerShown: false,
+          tabBarIcon: ({ color, size }) => <NavigationIcon name="more" color={color} size={size} />,
+        }}
+      />
     </Tabs>
   );
 }

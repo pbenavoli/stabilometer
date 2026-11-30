@@ -62,7 +62,7 @@ function descendants(node) {
 
 test('About displays the configured version and complete license notice', () => {
   const constants = { expoConfig: { version: '2.7.3' } };
-  const About = loadScreen('src/app/(tabs)/about.tsx', {
+  const About = loadScreen('src/app/(tabs)/more/about.tsx', {
     'expo-constants': constants,
     '@/components/MarkdownDocument': 'MarkdownDocument',
     'react-native': {
@@ -72,12 +72,12 @@ test('About displays the configured version and complete license notice', () => 
       StyleSheet: { create: (styles) => styles },
     },
     '@/components/commonStyles': { commonStyles: {} },
-    '../../../USAGE.md': fs.readFileSync(path.join(__dirname, '../USAGE.md'), 'utf8'),
+    '../../../../USAGE.md': fs.readFileSync(path.join(__dirname, '../USAGE.md'), 'utf8'),
   }, (initialValue) => [initialValue, () => {}]);
   const paragraphs = fragmentChildren(About().props.children).map(textContent);
   assert.equal(paragraphs[1], 'Version: 2.7.3');
   const normalize = (text) => text.replace(/\s+/g, ' ').trim();
-  const source = fs.readFileSync(path.join(__dirname, '../src/app/(tabs)/about.tsx'), 'utf8');
+  const source = fs.readFileSync(path.join(__dirname, '../src/app/(tabs)/more/about.tsx'), 'utf8');
   const header = source.slice(3, source.indexOf('*/')).trim();
   assert.equal(normalize(paragraphs.slice(3, 7).join(' ')), normalize(header));
   assert.equal(paragraphs[7], 'Read user manual');
@@ -92,7 +92,7 @@ test('About displays the bundled Markdown usage guide and can return to About', 
   const setShowManual = (value) => {
     showManual = value;
   };
-  const About = loadScreen('src/app/(tabs)/about.tsx', {
+  const About = loadScreen('src/app/(tabs)/more/about.tsx', {
     'expo-constants': { expoConfig: { version: '2.7.3' } },
     '@/components/MarkdownDocument': 'MarkdownDocument',
     'react-native': {
@@ -102,7 +102,7 @@ test('About displays the bundled Markdown usage guide and can return to About', 
       StyleSheet: { create: (styles) => styles },
     },
     '@/components/commonStyles': { commonStyles: { button: {}, buttonText: {}, title: {}, subtitle: {} } },
-    '../../../USAGE.md': usageGuide,
+    '../../../../USAGE.md': usageGuide,
   }, (initialValue) => [showManual || initialValue, setShowManual]);
 
   const about = About();
@@ -143,16 +143,50 @@ test('Markdown document renders headings, emphasis, links, and both list styles'
   assert.doesNotMatch(renderedGuide.props.children.props.source.html, /<img\b/);
 });
 
-test('About is a tab and navigation remains hidden during a measurement', () => {
+test('tab navigation keeps Measure visible and is hidden during a measurement', () => {
   const tabs = { Screen: 'Screen' };
   let measuring = false;
   const Layout = loadScreen('src/app/(tabs)/_layout.tsx', {
     'expo-router': { Tabs: tabs },
+    '@/components/NavigationIcon': { NavigationIcon: 'NavigationIcon' },
     '@/context/AppStateProvider': { useAppState: () => ({ isMeasuring: measuring }) },
   });
   const idle = Layout();
-  assert.deepEqual(idle.props.children.map((screen) => screen.props.name), ['index', 'series', 'chart', 'live', 'about']);
+  assert.deepEqual(idle.props.children.map((screen) => screen.props.name), ['users', 'index', 'series', 'chart', 'more']);
+  assert.equal(idle.props.children[1].props.options.title, 'Measure');
+  assert.equal(idle.props.screenOptions.tabBarLabelPosition, 'below-icon');
+  const icons = idle.props.children.map((screen) => screen.props.options.tabBarIcon({ color: '#123456', size: 22 }));
+  assert.deepEqual(icons.map((icon) => icon.props.name), ['users', 'measure', 'series', 'chart', 'more']);
+  assert.ok(icons.every((icon) => icon.type === 'NavigationIcon' && icon.props.color === '#123456' && icon.props.size === 22));
   assert.equal(idle.props.screenOptions.tabBarStyle, undefined);
   measuring = true;
   assert.deepEqual(Layout().props.screenOptions.tabBarStyle, { display: 'none' });
+});
+
+test('More links to Live and About in a nested stack', () => {
+  const More = loadScreen('src/app/(tabs)/more/index.tsx', {
+    'expo-router': { Link: 'Link' },
+    'react-native': {
+      Pressable: 'Pressable',
+      ScrollView: 'ScrollView',
+      Text: 'Text',
+      StyleSheet: { create: (styles) => styles },
+    },
+    '@/components/commonStyles': { commonStyles: {} },
+    '@/components/NavigationIcon': { NavigationIcon: 'NavigationIcon' },
+  });
+  const links = descendants(More()).filter((node) => node.type === 'Link');
+  assert.deepEqual(links.map((link) => [textContent(link), link.props.href]), [
+    ['Live angles', '/more/live'],
+    ['About', '/more/about'],
+  ]);
+  assert.deepEqual(links.map((link) => descendants(link).find((node) => node.type === 'NavigationIcon').props.name), [
+    'live', 'about',
+  ]);
+  const Layout = loadScreen('src/app/(tabs)/more/_layout.tsx', {
+    'expo-router': { Stack: { Screen: 'Screen' } },
+  });
+  const layout = Layout();
+  assert.deepEqual(layout.props.children.map((screen) => screen.props.name), ['index', 'live', 'about']);
+  assert.equal(layout.props.screenOptions.headerTransparent, false);
 });

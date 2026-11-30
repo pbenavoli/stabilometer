@@ -41,7 +41,7 @@ const seriesSummary = (series: SavedSeries) =>
   `${series.aggregate.count} trials · ${series.durationS} s · height ${seriesPivotHeightCm(series)} cm · mean area ${series.aggregate.meanSwayAreaCm2.toFixed(1)} cm²`;
 
 export default function ChartScreen() {
-  const { history, chartSelection, setChartSeries, clearChart } = useAppState();
+  const { history, chartSelection, setChartSeries, clearChart, currentParticipant } = useAppState();
   const { width } = useWindowDimensions();
   const [showPicker, setShowPicker] = useState(false);
 
@@ -69,6 +69,7 @@ export default function ChartScreen() {
     return (
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
         <Text style={commonStyles.title}>Configure stability chart</Text>
+        <Text style={commonStyles.subtitle}>Participant: {currentParticipant.name}</Text>
         <Text style={styles.hint}>
           Pick one series per condition. Once one is picked, the other must have the same trial duration.
         </Text>
@@ -127,6 +128,7 @@ export default function ChartScreen() {
   return (
     <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
       <Text style={commonStyles.title}>Stability chart</Text>
+      <Text style={commonStyles.subtitle}>Participant: {currentParticipant.name}</Text>
       {layers.length === 0 ? (
         <Text style={commonStyles.subtitle}>No series selected. Use Configure chart to pick series to compare.</Text>
       ) : (

@@ -20,7 +20,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { commonStyles } from '@/components/commonStyles';
 import MarkdownDocument from '@/components/MarkdownDocument';
-import usageGuide from '../../../USAGE.md';
+import usageGuide from '../../../../USAGE.md';
 
 export default function AboutScreen() {
   const version = Constants.expoConfig?.version;
